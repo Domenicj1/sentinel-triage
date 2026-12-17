@@ -5,17 +5,17 @@ from datetime import datetime
 
 @dataclass
 class ParsedEvent:
-    raw: str | None = None         # original unparsed line, always kept
-    action: str | None = None   # 'failed_password', 'accepted_password', etc.
+    raw: str | None = None  # original unparsed line, always kept
+    action: str | None = None  # 'failed_password', 'accepted_password', etc.
     timestamp: datetime | None = None
     host: str | None = None
-    service: str | None = None    # "sshd" or "sudo"
+    service: str | None = None  # "sshd" or "sudo"
     pid: int | None = None
     user: str | None = None
     source_ip: str | None = None
     port: int | None = None
-    target_user: str | None = None # sudo only
-    command: str | None = None    # sudo only
+    target_user: str | None = None  # sudo only
+    command: str | None = None  # sudo only
 
 
 PREFIX_RE = re.compile(
@@ -30,7 +30,7 @@ FAILED_PASSWORD_INVALID_RE = re.compile(
 )
 
 FAILED_PASSWORD_RE = re.compile(
-    r"^Failed password for (?P<user>\S+) from (?P<ip>\S+) port (?P<port>\d+) ssh2$" 
+    r"^Failed password for (?P<user>\S+) from (?P<ip>\S+) port (?P<port>\d+) ssh2$"
 )
 
 ACCEPTED_PASSWORD_RE = re.compile(
@@ -54,26 +54,27 @@ SUDO_COMMAND_RE = re.compile(
 )
 
 MESSAGE_PATTERNS = [
-    ("failed_password_invalid",FAILED_PASSWORD_INVALID_RE),
-    ("failed_password",FAILED_PASSWORD_RE),
-    ("accepted_password",ACCEPTED_PASSWORD_RE),
-    ("invalid_user",INVALID_USER_RE),
-    ("session_opened",SESSION_OPENED_RE),
-    ("session_closed",SESSION_CLOSED_RE),
-    ("sudo_command",SUDO_COMMAND_RE),
+    ("failed_password_invalid", FAILED_PASSWORD_INVALID_RE),
+    ("failed_password", FAILED_PASSWORD_RE),
+    ("accepted_password", ACCEPTED_PASSWORD_RE),
+    ("invalid_user", INVALID_USER_RE),
+    ("session_opened", SESSION_OPENED_RE),
+    ("session_closed", SESSION_CLOSED_RE),
+    ("sudo_command", SUDO_COMMAND_RE),
 ]
-
 
 
 def parse_line(line: str) -> ParsedEvent:
     line = line.rstrip("\n")
     # 1. match the prefix regex
-    prefix = PREFIX_RE.match(line) # splits the raw line from the log file
+    prefix = PREFIX_RE.match(line)  # splits the raw line from the log file
     if prefix is None:
         return ParsedEvent(action="unknown", raw=line)
 
     # 2. extract prefix fields (timestamp, host, service, pid)
-    timestamp = datetime.strptime(f"{datetime.now().year} {prefix.group('timestamp')}", "%Y %b %d %H:%M:%S")
+    timestamp = datetime.strptime(
+        f"{datetime.now().year} {prefix.group('timestamp')}", "%Y %b %d %H:%M:%S"
+    )
     host = prefix.group("host")
     service = prefix.group("service")
     pid = int(prefix.group("pid")) if prefix.group("pid") else None
@@ -99,16 +100,13 @@ def parse_line(line: str) -> ParsedEvent:
                 target_user=fields.get("target_user"),
                 command=fields.get("command"),
             )
-    
+
     # 5. No match -> action="unknown", still include prefix data
     return ParsedEvent(
-        raw=line, 
+        raw=line,
         action="unknown",
         timestamp=timestamp,
         host=host,
         service=service,
         pid=pid,
     )
-
-
-    
