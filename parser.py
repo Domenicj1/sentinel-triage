@@ -1,6 +1,8 @@
+import re
 from dataclasses import dataclass
 from datetime import datetime
-import re
+
+
 @dataclass
 class ParsedEvent:
     raw: str | None = None         # original unparsed line, always kept
